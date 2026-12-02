@@ -1,0 +1,53 @@
+services:
+  backend:
+    image: fabiansavio22/warehouse-container-manager:backend
+    build:
+      context: ./WarehouseContainerBackend
+      dockerfile: dockerfile
+    container_name: warehouse-backend
+    ports:
+      - "8000:8000"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      MONGO_URL: "mongodb+srv://fabian_dcruz20:GodIsWithMe1$#@warehousecontainermanag.7ry6fme.mongodb.net/"
+      SMTP_PORT: "587"
+    networks:
+      - warehouse_network
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    image: fabiansavio22/warehouse-container-manager:frontend
+    build:
+      context: ./WarehouseContainerFrontend
+    container_name: warehouse-frontend
+    ports:
+      - "8081:8080"
+    networks:
+      - warehouse_network
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: warehouse-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - warehouse_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+networks:
+  warehouse_network:
+    driver: bridge
+
+volumes:
+  redis_data:
